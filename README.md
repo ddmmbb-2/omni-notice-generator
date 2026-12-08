@@ -1,29 +1,54 @@
-# OmniNotice Generator (泛用型公告產生器 - 終極完全體)
+# OmniNotice Generator — 泛用型公告產生器
 
-這是一款專為提高行政庶務效率而開發的**智慧型公文與公告產生器**。本專案採用 Python + PyQt6 打造精美的圖形介面，並無縫整合本地端大語言模型（如 Gemma 3, Qwen 2.5）與雲端 OpenAI API。
+Rust 桌面版 v0.2.0。輸入公告事由、人事時地物、日期，依類別規定與多組參考範本產生正式公文或公告。
 
-使用者只需輸入白話的發文事由（人事時地物），系統便會自動融合該類別的相關法規，並精準參照你所提供的**無上限多組經典公文範本**，現場模擬並生成排版嚴謹、用語官方的正式公告。
+## 功能
 
-### ✨ 核心特色
+- 直接進入工作區；日期選擇、事由編輯、串流輸出、公告內容可編輯及複製。
+- 各類別獨立規定；不限數量的參考範本，動態新增、刪除及儲存。
+- 最近 50 筆生成紀錄；雙擊還原，清除前確認。
+- 匯出真正的 Word .docx；將 Markdown 雙星號粗體轉為 Word 真粗體。
+- 自訂系統提示詞、API URL、選填 API Key、從 API 自動取得模型或手動輸入。
+- API 操作在背景執行緒；失敗時保留部分生成文字，但不寫入歷史。
 
-* 📥 **操作直覺的開門見山 UI**：調整後的工作流程，一打開程式即是工作面板，大幅降低心智負擔。
-* ➕ **無上限動態範本管理**：打破傳統死板的欄位限制，可針對不同公告類別自由增刪、無限擴充參考範本，並具備舊版配置無痛升級相容機制。
-* ⚡ **打字機流式輸出 (Streaming)**：比照 ChatGPT 體驗，文字即時逐字吐出，拒絕盲目等待。
-* 💾 **歷史生成紀錄側邊欄**：自動保存最近 50 筆生成紀錄，雙擊滑鼠即可秒還原當天的事由與生成現場。
-* 📝 **Markdown 轉 Word 真粗體**：一鍵匯出 `.docx` 檔案，底層會自動解析 AI 的 `**粗體**` 語法並轉換為 Word 內建的真正粗體，免去手動排版的痛苦。
-* 🔒 **金鑰安全編碼**：設定檔中的 OpenAI API Key 拒絕明文暴露，自動採用 Base64 進行混淆編碼儲存。
-* 🧵 **非同步多執行緒技術**：AI 生成與連線檢查皆在背景背景線程流暢執行，介面完全不卡死。
+## 統一 API
 
-### 🛠️ 技術棧
+只使用 OpenAI 相容 API，不需要選擇供應商模式。支援符合此協定的本機或遠端服務。
 
-* **Language:** Python 3.x
-* **GUI Framework:** PyQt6
-* **AI Integration:** Ollama API (Local LLM), OpenAI API (Cloud)
-* **Data Storage:** JSON (Config / History)
-* **Document Export:** python-docx
+| 服務 | Base URL 範例 |
+|---|---|
+| Ollama | http://localhost:11434/v1 |
+| LM Studio | http://localhost:1234/v1 |
+| llama.cpp server | http://localhost:8080/v1 |
+| OpenAI | https://api.openai.com/v1 |
 
-### 🚀 快速開始
+實際網址與模型依服務設定為準。需要支援 GET /models 以及 POST /chat/completions 的標準 SSE 串流；若模型清單不可用，可手動輸入模型 ID。遠端服務建議使用 HTTPS。
 
-1. 克隆此專案：
-   ```bash
-   git clone [https://github.com/你的帳號/omni-notice-generator.git](https://github.com/你的帳號/omni-notice-generator.git)
+## Windows 編譯與使用
+
+安裝 Rust stable（rustup）與 Visual Studio Build Tools 的 Desktop development with C++ 工作負載。
+
+```powershell
+git clone https://github.com/ddmmbb-2/omni-notice-generator.git
+cd omni-notice-generator
+git switch rust-openai
+cargo test
+cargo build --release
+.\target\release\omni-notice-generator.exe
+```
+
+合併 Rust 版本至 main 後，不再需要 git switch。執行檔可獨立啟動，不需 Python。Windows 優先使用微軟正黑體；其他系統須有可辨識的 CJK 字型。
+
+## 舊版升級
+
+請先備份原有 config.json 與 history.json。由原本的工作目錄啟動新程式（設定和歷史以目前工作目錄為準），或將兩份檔案複製至新程式的工作目錄。
+
+- 原 Ollama URL 自動附加 /v1，其他自訂路徑保留。
+- 舊 t1/t2/t3 自動轉為 ref_templates；既有動態範本、歷史及提示詞保留。
+- API Key 沿用 Base64 編碼，並非加密；請保護設定檔。不要上傳 config.json 或 history.json。
+- 讀取格式錯誤時禁止覆寫該原檔，請先修復並重新啟動。
+- 舊版 Python 程式可由 Git 歷史取得；新版執行路徑不再依賴 Python。
+
+## 維護與驗證
+
+遵循 [AGENTS.md](AGENTS.md)。核心模組含 URL、SSE、設定遷移、提示詞及 DOCX 測試。實機須驗證 Windows UI 與實際 API；測試結果以 cargo / CI 輸出為準。
