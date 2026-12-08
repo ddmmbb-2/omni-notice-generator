@@ -1,0 +1,4 @@
+/target/
+/config.json
+/history.json
+*.tmp
